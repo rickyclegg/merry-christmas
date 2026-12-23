@@ -148,6 +148,7 @@ h1{font-size:calc(5.35 * var(--u))}
 }
 @media(max-height:520px){main{--u:1.23dvh}.primary{padding:12px 22px}h2{font-size:42px;margin-bottom:10px}#reveal{width:min(90vw,142dvh)}p{margin:10px 0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#sound{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:44px;height:44px;display:grid;place-items:center;background:#03271feb;color:#ffe19b;border:1px solid #ffe19b99;border-radius:50%}
 </style>
 </head>
 <body>
@@ -200,6 +201,10 @@ h1{font-size:calc(5.35 * var(--u))}
 </main>
 <canvas id="snow" aria-hidden="true"></canvas>
 <dialog aria-label="Enlarged ticket"><div id="large"></div><button id="close">Close ×</button></dialog>
+<audio id="music" preload="metadata" src="./background-track.mp3"></audio>
+<button id="sound" hidden aria-label="Play music" title="Play music">
+  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M5 2L18 10L5 18Z"/></svg>
+</button>
 <script>
 'use strict';
 const $=selector=>document.querySelector(selector);
@@ -341,7 +346,23 @@ for(const el of [$('main'),card,reveal])observer.observe(el);
 const ticket=$('#ticket img'),dialog=$('dialog');
 $('#large').append(ticket.cloneNode());
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const music=$('#music'),sound=$('#sound');
+function updateSound(){
+  const label=music.paused?'Play music':'Pause music';
+  sound.title=label;
+  sound.setAttribute('aria-label',label);
+  sound.querySelector('path').setAttribute('d',music.paused?'M5 2L18 10L5 18Z':'M4 3H8V17H4ZM12 3H16V17H12Z');
+}
+music.onplay=music.onpause=updateSound;
+music.onended=music.onerror=()=>{sound.hidden=true};
+function playMusic(){
+  music.play().catch(updateSound);
+}
+sound.onclick=()=>music.paused?playMusic():music.pause();
 openButton.onclick=async()=>{
+  // Start within the user gesture, before any countdown timers.
+  sound.hidden=!!music.error;
+  playMusic();
   openButton.disabled=true;
   openButton.hidden=$('h1').hidden=true;
   count.hidden=false;card.className='counting';
